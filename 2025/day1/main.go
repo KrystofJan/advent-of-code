@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -44,7 +45,7 @@ type Dial struct {
 	currentNumber int
 }
 
-func (dial *Dial) move(movement Movement) {
+func (dial *Dial) move(movement Movement) int {
 	var directionMultiplier int
 	if movement.direction == Left {
 		directionMultiplier = -1
@@ -52,14 +53,33 @@ func (dial *Dial) move(movement Movement) {
 		directionMultiplier = 1
 	}
 
+	var stepsToZero int
+	if movement.direction == Left {
+		stepsToZero = dial.currentNumber
+	} else {
+		stepsToZero = 100 - dial.currentNumber
+	}
+
+	startingPos := dial.currentNumber
 	dial.currentNumber += (movement.count * directionMultiplier)
 	dial.currentNumber = ((dial.currentNumber % 100) + 100) % 100
+
+	fmt.Printf("stepsToZero: %v\n", stepsToZero)
+	fmt.Printf("movement: %v\n", movement.count)
+	fmt.Printf("startingPos: %v\n", startingPos)
+	fmt.Printf("current: %v\n", dial.currentNumber)
+
+	if movement.count > stepsToZero {
+		return int(math.Abs(float64((movement.count*directionMultiplier)+startingPos) / 100.0))
+	}
+	return 0
 }
 
 func main() {
 	dial := &Dial{currentNumber: 50}
 
 	inputs, err := parseInput("input.txt")
+	// inputs, err := parseInput("test.txt")
 	if err != nil {
 		fmt.Printf("%v\n", err)
 		return
@@ -67,11 +87,12 @@ func main() {
 
 	counter := 0
 	for _, movement := range inputs {
-		dial.move(movement)
-		fmt.Println(dial)
+		rotations := dial.move(movement)
+		fmt.Printf("rotations: %v\n\n", rotations)
 		if dial.currentNumber == 0 {
 			counter++
 		}
+		counter += rotations
 	}
 	fmt.Print(counter)
 }
