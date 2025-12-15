@@ -41,17 +41,44 @@ func NewIDRangeFromString(min, max string) (*IDRange, error) {
 
 func (record IDRange) FindDupes() ([]int, error) {
 	var dupes []int
-	for i := record.Min; i < record.Max; i++ {
+	for i := record.Min; i <= record.Max; i++ {
 		stringI := strconv.Itoa(i)
 
-		maxLength := len(stringI) / 2
-
-		if stringI[0:maxLength] == stringI[maxLength:] {
+		hasDupes := containsDuplicates(stringI)
+		if hasDupes {
 			dupes = append(dupes, i)
 		}
 	}
 
 	return dupes, nil
+}
+
+func containsDuplicates(record string) bool {
+	length := len(record)
+	hasDupes := false
+	for batchAmount := 1; batchAmount <= length/2; batchAmount++ {
+		rootBatch := record[:batchAmount]
+		var count int
+		if length%batchAmount != 0 {
+			continue
+		}
+		for batchIndex := batchAmount; batchIndex < length; batchIndex += batchAmount {
+			comparingBatch := record[batchIndex : batchIndex+batchAmount]
+			fmt.Printf("record: %v\n\trootBatch: %v, compare: %v\n\tbatchIndex: %v\n", record, rootBatch, comparingBatch, batchIndex)
+			if rootBatch != comparingBatch {
+				break
+			} else {
+				count++
+			}
+		}
+		fmt.Printf("length: %v, count: %v\n", length, (count+1)*batchAmount)
+		fmt.Printf("count: %v, batch: %v\n", count, batchAmount)
+		if (count+1)*batchAmount == length {
+			hasDupes = true
+			break
+		}
+	}
+	return hasDupes
 }
 
 func parseInput(path string) ([]IDRange, error) {
@@ -103,6 +130,7 @@ func findDupes(ranges []IDRange) int {
 
 func main() {
 	ranges, err := parseInput("input.txt")
+	// ranges, err := parseInput("test.txt")
 	if err != nil {
 		fmt.Printf("err: %v\n", err)
 		return
