@@ -5,14 +5,12 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	. "github.com/KrystofJan/advent-of-code/2025/day5/ranges"
 )
 
-type Range struct {
-	Min, Max int
-}
-
 type Database struct {
-	Ranges  []Range
+	Ranges  Ranges
 	Numbers []int
 }
 
@@ -31,12 +29,11 @@ func parseInput(bytes []byte) *Database {
 		Min, _ := strconv.Atoi(numRange[0])
 		Max, _ := strconv.Atoi(numRange[1])
 
-		ranges = append(ranges, Range{Min, Max})
+		ranges = append(ranges, Range{Min: Min, Max: Max})
 	}
 
 	for lineNumber, line := range lines[lastIndex+1:] {
 		if lineNumber == len(lines[lastIndex+1:])-1 && line == "" {
-			// This is the end, ignore
 			continue
 		}
 
@@ -46,33 +43,22 @@ func parseInput(bytes []byte) *Database {
 	return &Database{Ranges: ranges, Numbers: numbers}
 }
 
-func (db Database) CountFresh() int {
-	counter := 0
-	for _, num := range db.Numbers {
-		isFresh := false
-		for _, rng := range db.Ranges {
-			if num >= rng.Min && num <= rng.Max {
-				isFresh = true
-				break
-			}
-		}
-		if isFresh {
-			counter++
-		}
-	}
-	return counter
-}
-
 func main() {
-	// path := "test.txt"
-	path := "input.txt"
+	path := "test.txt"
+	// path := "input.txt"
 	bytes, err := os.ReadFile(path)
 	if err != nil {
 		fmt.Printf("ERR: %v", err)
 		return
 	}
-
 	db := parseInput(bytes)
-
-	fmt.Println(db.CountFresh())
+	var newCols Ranges
+	for cols := db.Ranges.FindCollisions(); len(cols) > 0; cols = newCols.FindCollisions() {
+		fmt.Println("\nLooking for collisions in collisions")
+		if newCols.Eq(cols) {
+			break
+		}
+		newCols = cols
+	}
+	fmt.Println(newCols.CountFreshPossibilities())
 }
