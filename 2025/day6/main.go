@@ -46,47 +46,72 @@ func parseInput(path string) ([]Problem, error) {
 		return nil, err
 	}
 
-	var input [][]string
-	for line := range strings.SplitSeq(string(bytes), "\n") {
+	var input []string
+	lines := strings.Split(string(bytes), "\n")
+	for i := range len(lines) {
+		line := lines[i]
 		if line == "" {
 			continue
 		}
-		var ln []string
-		for record := range strings.SplitSeq(line, " ") {
-			if record == "" {
-				continue
-			}
-			ln = append(ln, record)
-		}
-
-		input = append(input, ln)
+		input = append(input, lines[i])
 	}
 
 	var nums [][]string
 	for i := 0; i < len(input[0]); i++ {
 		var line []string
 		for j := 0; j < len(input); j++ {
-			line = append(line, input[j][i])
+			line = append(line, string(input[j][i]))
 		}
 		nums = append(nums, line)
-		fmt.Println(nums)
 	}
 
+	var parsedNums [][]string
+	var values []string
+	for i, row := range nums {
+		if isBreak(row) {
+			op := nums[i-len(values)][len(nums[i-len(values)])-1]
+			parsedNums = append(parsedNums, append(values, op))
+			values = nil
+			continue
+		}
+		var number string
+		for i := 0; i < len(row)-1; i++ {
+			if row[i] == " " {
+				continue
+			}
+			number = fmt.Sprintf("%s%s", number, row[i])
+		}
+		values = append(values, number)
+	}
+
+	op := nums[len(nums)-len(values)][len(nums[len(nums)-len(values)])-1]
+	parsedNums = append(parsedNums, append(values, op))
+
+	fmt.Printf("%v\n", parsedNums)
+
 	var problems []Problem
-	for i := 0; i < len(nums); i++ {
+	for i := 0; i < len(parsedNums); i++ {
 		var numbers []int
-		for j := 0; j < len(nums[i])-1; j++ {
-			num, err := strconv.Atoi(nums[i][j])
+		for j := 0; j < len(parsedNums[i])-1; j++ {
+			num, err := strconv.Atoi(parsedNums[i][j])
 			if err != nil {
 				return nil, err
 			}
 			numbers = append(numbers, num)
 		}
-		problems = append(problems, Problem{numbers: numbers, operand: Operand(nums[i][len(nums[i])-1])})
+		problems = append(problems, Problem{numbers: numbers, operand: Operand(parsedNums[i][len(parsedNums[i])-1])})
 	}
 
 	return problems, nil
+}
 
+func isBreak(row []string) bool {
+	for _, element := range row {
+		if element != " " {
+			return false
+		}
+	}
+	return true
 }
 
 func main() {
@@ -94,7 +119,7 @@ func main() {
 	path := "input.txt"
 	problems, err := parseInput(path)
 	if err != nil {
-		log.Fatalf(err.Error())
+		log.Fatalf("%v", err)
 		return
 	}
 	sum := 0
